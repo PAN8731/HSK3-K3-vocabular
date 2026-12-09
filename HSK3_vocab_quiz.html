@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HSK3 词汇限时测试</title>
+<style>
+:root{--bg:#101827;--panel:#1b2940;--accent:#55d6be;--text:#f5f7fb;--muted:#aab7ca;--danger:#ff7373}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#101827,#182b43);color:var(--text);font-family:Arial,"Microsoft YaHei",sans-serif;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:18px}
+.app{width:min(760px,100%);background:rgba(27,41,64,.96);border:1px solid #334660;border-radius:24px;padding:clamp(20px,5vw,40px);box-shadow:0 18px 55px #0006}
+h1{text-align:center;margin:0 0 8px;font-size:clamp(25px,5vw,36px)}.sub{text-align:center;color:var(--muted);margin:0 0 26px}
+.hidden{display:none!important}.field{display:block;width:100%;padding:15px 16px;border-radius:12px;border:1px solid #50617a;background:#101b2c;color:white;font-size:18px;margin:12px 0 18px}
+.btn{border:0;border-radius:12px;padding:14px 22px;background:var(--accent);color:#102235;font-size:18px;font-weight:700;cursor:pointer;width:100%;margin-top:10px}.btn.secondary{background:#354963;color:white}.btn:disabled{opacity:.5;cursor:not-allowed}
+.note{color:var(--muted);font-size:14px;line-height:1.6;text-align:center}.topline{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin-bottom:14px}
+.progress{height:8px;background:#354963;border-radius:10px;overflow:hidden;margin-bottom:25px}.bar{height:100%;width:0;background:var(--accent);transition:width .2s}
+.timer-wrap{height:10px;background:#354963;border-radius:10px;overflow:hidden;margin:15px 0 25px}.timer{height:100%;width:100%;background:var(--accent);transform-origin:left}
+.prompt{text-align:center;font-size:clamp(36px,9vw,64px);font-weight:800;letter-spacing:2px;margin:22px 0 28px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:12px}.option{min-height:68px;border:2px solid #435873;border-radius:14px;background:#263852;color:white;font-size:clamp(20px,4vw,27px);font-weight:700;cursor:pointer}.option:last-child:nth-child(odd){grid-column:1/-1}.option:disabled{cursor:default}.option.correct{background:#145b50;border-color:#55d6be}.option.wrong{background:#6b3038;border-color:#ff7373}
+.feedback{text-align:center;min-height:28px;color:var(--muted);margin:16px 0}.score{font-size:52px;font-weight:800;text-align:center;color:var(--accent);margin:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}.stat{background:#263852;border-radius:12px;padding:14px;text-align:center}.stat strong{display:block;font-size:25px;margin-top:5px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:18px}th,td{padding:10px 6px;border-bottom:1px solid #40516a;text-align:left}th{color:var(--accent)}
+.small{font-size:13px;color:var(--muted);text-align:center;margin-top:18px}
+@media(max-width:480px){.options{grid-template-columns:1fr}.option:last-child:nth-child(odd){grid-column:auto}.stats{grid-template-columns:1fr 1fr}.app{padding:20px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <section id="login">
+    <h1>HSK3 词汇挑战</h1><p class="sub">看拼音 · 选词语 · 5秒限时</p>
+    <label for="studentName">请输入你的姓名</label>
+    <input class="field" id="studentName" maxlength="30" placeholder="例如：Ali" autocomplete="name">
+    <button class="btn" id="startBtn">开始测试</button>
+    <p class="note">共26道题，每题限时3秒。请认真作答，超时将自动进入下一题。</p>
+  </section>
+
+  <section id="quiz" class="hidden">
+    <div class="topline"><span id="studentLabel"></span><span id="questionCount">1 / 25</span></div>
+    <div class="progress"><div class="bar" id="progressBar"></div></div>
+    <div class="topline"><span>剩余时间</span><strong id="timeLabel">5.0秒</strong></div>
+    <div class="timer-wrap"><div class="timer" id="timerBar"></div></div>
+    <div class="prompt" id="pinyin">chū zhōng</div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+  </section>
+
+  <section id="result" class="hidden">
+    <h1>测试完成！</h1><p class="sub" id="resultName"></p>
+    <div class="score" id="scoreText">0 / 25</div>
+    <div class="stats">
+      <div class="stat">正确<strong id="correctNum">0</strong></div>
+      <div class="stat">错误<strong id="wrongNum">0</strong></div>
+      <div class="stat">超时<strong id="timeoutNum">0</strong></div>
+    </div>
+    <p class="note" id="saveStatus">正在提交成绩……</p>
+    <button class="btn" id="againBtn">返回登录页</button>
+  </section>
+
+  <section id="teacher" class="hidden">
+    <h1>教师成绩后台</h1><p class="sub">本班学生测试记录</p>
+    <div id="teacherMessage" class="note">正在读取成绩……</div>
+    <div style="overflow-x:auto"><table id="resultsTable"><thead><tr><th>姓名</th><th>分数</th><th>正确</th><th>错误</th><th>超时</th><th>提交时间</th></tr></thead><tbody></tbody></table></div>
+    <button class="btn secondary" id="refreshBtn">刷新成绩</button>
+    <button class="btn" id="exportBtn">导出 CSV</button>
+  </section>
+  <p class="small">教师入口：在网址后添加 <b>?teacher=1</b></p>
+</div>
+<script>
+// 第一次使用前，将下面的地址替换成部署后的 Google Apps Script Web App URL。
+const API_URL = "https://script.google.com/macros/s/AKfycbzh93cRVgJMHKTClR7P9hZmxS30UWNueKeBfzLJm4XafKtBZEciIFXekryyd_RS18AFIw/exec";
+const WORDS = [
+ ["初中","chū zhōng"],["咱们","zán men"],["换","huàn"],["房子","fáng zi"],["小区","xiǎo qū"],
+ ["环境","huán jìng"],["挺","tǐng"],["空调","kōng tiáo"],["洗衣机","xǐ yī jī"],["层","céng"],
+ ["花园","huā yuán"],["灯","dēng"],["关","guān"],["冰箱","bīng xiāng"],["卫生间","wèi shēng jiān"],
+ ["打扫","dǎ sǎo"],["搬家","bān jiā"],["办","bàn"],["信用卡","xìn yòng kǎ"],["还","huán"],
+ ["听说","tīng shuō"],["银行","yín háng"],["才","cái"],["纸","zhǐ"],["搬","bān"],["需要","xū yào"]
+];
+let teacherKey="";
+let student="", questions=[], index=0, correct=0, wrong=0, timeout=0, startedAt=0, questionStarted=0, timerId=null, locked=false, answers=[];
+const $=id=>document.getElementById(id);
+function show(id){["login","quiz","result","teacher"].forEach(x=>$(x).classList.toggle("hidden",x!==id));}
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function start(){
+ student=$("studentName").value.trim();if(!student){alert("请先输入姓名！");return;}
+ questions=shuffle(WORDS);index=correct=wrong=timeout=0;answers=[];startedAt=Date.now();$("studentLabel").textContent="学生："+student;show("quiz");renderQuestion();
+}
+function renderQuestion(){
+ if(index>=questions.length){finish();return;}
+ locked=false;const [word,pinyin]=questions[index];$("questionCount").textContent=`${index+1} / ${questions.length}`;
+ $("progressBar").style.width=(index/questions.length*100)+"%";$("pinyin").textContent=pinyin;$("feedback").textContent="";
+ const distractors=shuffle(WORDS.filter(w=>w[0]!==word)).slice(0,4).map(w=>w[0]);
+ const choices=shuffle([word,...distractors]);$("options").innerHTML="";
+ choices.forEach(choice=>{const b=document.createElement("button");b.className="option";b.textContent=choice;b.onclick=()=>answer(choice,word);$("options").appendChild(b);});
+ questionStarted=Date.now();startTimer();
+}
+function startTimer(){
+ clearInterval(timerId);const duration=5000;
+ function tick(){const remain=Math.max(0,duration-(Date.now()-questionStarted));$("timeLabel").textContent=(remain/1000).toFixed(1)+"秒";$("timerBar").style.width=(remain/duration*100)+"%";if(remain<=0){clearInterval(timerId);answer(null,questions[index][0]);}}
+ tick();timerId=setInterval(tick,50);
+}
+function answer(choice, correctWord){
+ if(locked)return;locked=true;clearInterval(timerId);
+ const elapsed=Math.min(3000,Date.now()-questionStarted);const timedOut=choice===null;
+ if(timedOut)timeout++;else if(choice===correctWord)correct++;else wrong++;
+ answers.push({word:correctWord,choice:choice||"超时",correct:choice===correctWord,timeout:timedOut,elapsed_ms:elapsed});
+ [...$("options").children].forEach(b=>{b.disabled=true;if(b.textContent===correctWord)b.classList.add("correct");else if(b.textContent===choice)b.classList.add("wrong");});
+ $("feedback").textContent=timedOut?"时间到！正确答案："+correctWord:(choice===correctWord?"回答正确！":"正确答案："+correctWord);
+ setTimeout(()=>{index++;renderQuestion();},450);
+}
+function finish(){
+ clearInterval(timerId);show("result");$("resultName").textContent=student+"，你的测试结果如下";$("scoreText").textContent=`${correct} / ${WORDS.length}`;
+ $("correctNum").textContent=correct;$("wrongNum").textContent=wrong;$("timeoutNum").textContent=timeout;
+ submitResult();
+}
+function submitResult(){
+ const payload={name:student,total:WORDS.length,correct,wrong,timeout,score:correct+"/"+WORDS.length,duration_seconds:Math.round((Date.now()-startedAt)/1000),details:JSON.stringify(answers),submitted_at:new Date().toISOString()};
+ if(!API_URL.startsWith("https://script.google.com/")){$("saveStatus").textContent="成绩已在本设备显示，但尚未连接在线后台。请教师完成后台部署后再正式使用。";return;}
+ fetch(API_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)})
+ .then(()=>$("saveStatus").textContent="成绩提交请求已发送。")
+ .catch(()=>$("saveStatus").textContent="提交失败，请检查网络或联系老师。");
+}
+$("startBtn").onclick=start;$("studentName").addEventListener("keydown",e=>{if(e.key==="Enter")start();});
+$("againBtn").onclick=()=>{ $("studentName").value="";show("login"); };
+function jsonp(url){
+ return new Promise((resolve,reject)=>{const cb="cb_"+Math.random().toString(36).slice(2);const s=document.createElement("script");window[cb]=data=>{resolve(data);delete window[cb];s.remove();};s.onerror=()=>{reject(new Error("读取失败"));delete window[cb];s.remove();};s.src=url+(url.includes("?")?"&":"?")+"callback="+cb;document.body.appendChild(s);});
+}
+async function loadResults(){
+ $("teacherMessage").textContent="正在读取成绩……";$("resultsTable").querySelector("tbody").innerHTML="";
+ if(!API_URL.startsWith("https://script.google.com/")){$("teacherMessage").textContent="尚未配置后台地址。请先完成部署并填写 API_URL。";return;}
+ try{
+  if(!teacherKey){teacherKey=prompt("请输入教师后台密钥：")||"";if(!teacherKey){$("teacherMessage").textContent="已取消登录。";return;}}
+  const data=await jsonp(API_URL+"?action=results&key="+encodeURIComponent(teacherKey));
+  if(!data.ok)throw new Error(data.error||"无法读取");
+  const rows=data.rows||[];$("teacherMessage").textContent=`共收到 ${rows.length} 份成绩。`;
+  rows.forEach(r=>{const tr=document.createElement("tr");[r.name,r.score,r.correct,r.wrong,r.timeout,r.submitted_at].forEach(v=>{const td=document.createElement("td");td.textContent=v??"";tr.appendChild(td);});$("resultsTable").querySelector("tbody").appendChild(tr);});
+  window.teacherRows=rows;
+ }catch(e){$("teacherMessage").textContent="读取失败："+e.message+"。请检查后台地址和教师密钥。";}
+}
+$("refreshBtn").onclick=loadResults;
+$("exportBtn").onclick=()=>{const rows=window.teacherRows||[];if(!rows.length){alert("目前没有可导出的成绩。");return;}const keys=["name","score","correct","wrong","timeout","duration_seconds","submitted_at"];const csv=[keys.join(","),...rows.map(r=>keys.map(k=>'"'+String(r[k]??"").replaceAll('"','""')+'"').join(","))].join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="HSK3_词汇测试成绩.csv";a.click();URL.revokeObjectURL(a.href);};
+if(new URLSearchParams(location.search).get("teacher")==="1"){show("teacher");loadResults();}
+</script>
+</body></html>
